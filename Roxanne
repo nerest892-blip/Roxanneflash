@@ -1,0 +1,172 @@
+-- Roxanne flash Tp and block: Neon Edition
+local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local TweenService = game:GetService("TweenService")
+local VIM = game:GetService("VirtualInputManager")
+local SG = game:GetService("StarterGui")
+local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+
+local autoStealActive = false
+
+-- 1. ENHANCED GUI CONSTRUCTION
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "Roxanne_Flash_V3"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = player:WaitForChild("PlayerGui")
+
+-- Main Glass Frame
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 200, 0, 130)
+MainFrame.Position = UDim2.new(0.5, -100, 0.4, 0)
+MainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.Parent = ScreenGui
+
+local UICorner = Instance.new("UICorner", MainFrame)
+UICorner.CornerRadius = UDim.new(0, 12)
+
+local UIStroke = Instance.new("UIStroke", MainFrame)
+UIStroke.Thickness = 2
+UIStroke.Color = Color3.fromRGB(0, 255, 200) -- Neon Cyan Glow
+UIStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+
+-- Decorative Header Bar
+local Header = Instance.new("Frame")
+Header.Size = UDim2.new(1, 0, 0, 30)
+Header.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+Header.BorderSizePixel = 0
+Header.Parent = MainFrame
+Instance.new("UICorner", Header).CornerRadius = UDim.new(0, 12)
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 1, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "ROXANNE FLASH"
+Title.TextColor3 = Color3.fromRGB(0, 255, 200)
+Title.TextSize = 14
+Title.Font = Enum.Font.GothamBold
+Title.Parent = Header
+
+-- Subtitle/Status
+local Status = Instance.new("TextLabel")
+Status.Size = UDim2.new(1, 0, 0, 20)
+Status.Position = UDim2.new(0, 0, 0, 35)
+Status.BackgroundTransparency = 1
+Status.Text = "TP & BLOCK READY"
+Status.TextColor3 = Color3.fromRGB(150, 150, 160)
+Status.TextSize = 10
+Status.Font = Enum.Font.GothamMedium
+Status.Parent = MainFrame
+
+-- The Action Button
+local TPBtn = Instance.new("TextButton")
+TPBtn.Name = "TPBtn"
+TPBtn.Size = UDim2.new(0.85, 0, 0, 40)
+TPBtn.Position = UDim2.new(0.075, 0, 0.55, 0)
+TPBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 45)
+TPBtn.Text = "EXECUTE SEQUENCE"
+TPBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+TPBtn.Font = Enum.Font.GothamBold
+TPBtn.TextSize = 12
+TPBtn.AutoButtonColor = true
+TPBtn.Parent = MainFrame
+
+local btnCorner = Instance.new("UICorner", TPBtn)
+btnCorner.CornerRadius = UDim.new(0, 8)
+
+local btnStroke = Instance.new("UIStroke", TPBtn)
+btnStroke.Color = Color3.fromRGB(0, 255, 200)
+btnStroke.Thickness = 1
+
+-- 2. BLOCK NEAREST LOGIC
+local function blockNearest()
+local char = player.Character
+local root = char and char:FindFirstChild("HumanoidRootPart")
+if not root then return end
+
+local closest, dist = nil, math.huge  
+for _, p in ipairs(Players:GetPlayers()) do  
+    if p ~= player and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then  
+        local d = (root.Position - p.Character.HumanoidRootPart.Position).Magnitude  
+        if d < dist then  
+            dist = d  
+            closest = p  
+        end  
+    end  
+end  
+
+if closest then  
+    pcall(function()  
+        SG:SetCore("PromptBlockPlayer", closest)  
+    end)  
+      
+    task.wait(0.04)   
+      
+    local vSize = workspace.CurrentCamera.ViewportSize  
+    local x, y = vSize.X / 2 + 55, vSize.Y / 2 + 55  
+      
+    VIM:SendMouseButtonEvent(x, y, 0, true, game, 1)  
+    task.wait(0.01)  
+    VIM:SendMouseButtonEvent(x, y, 0, false, game, 1)  
+end
+
+end
+
+-- 3. SILENT AUTO STEAL
+ProximityPromptService.PromptShown:Connect(function(prompt)
+if autoStealActive and prompt.Parent and prompt.Parent.Name == "PromptAttachment" then
+fireproximityprompt(prompt)
+end
+end)
+
+-- 4. SEQUENCE EXECUTION
+TPBtn.MouseButton1Click:Connect(function()
+local char = player.Character
+if not char or not char:FindFirstChild("HumanoidRootPart") then return end
+local humanoid = char:WaitForChild("Humanoid")
+local root = char.HumanoidRootPart
+
+-- Visual feedback  
+TPBtn.Text = "RUNNING..."  
+TPBtn.BackgroundColor3 = Color3.fromRGB(0, 100, 80)  
+
+-- [1] Camera Snap  
+camera.CameraType = Enum.CameraType.Scriptable  
+camera.CFrame = CFrame.new(-342.018, -2.532, 77.531, 0.970, 0.057, -0.235, 0.000, 0.971, 0.237, 0.242, -0.230, 0.943)  
+task.wait(0.05)  
+camera.CameraType = Enum.CameraType.Custom  
+
+-- [2] Carpet Equip & Teleport  
+local carpet = player.Backpack:FindFirstChild("Flying Carpet") or char:FindFirstChild("Flying Carpet")  
+if carpet then humanoid:EquipTool(carpet) end  
+root.CFrame = CFrame.new(-340.78, -7.00, 65.33)  
+
+-- [3] Silent Steal Activation (3s)  
+task.spawn(function()  
+    autoStealActive = true  
+    task.wait(3)  
+    autoStealActive = false  
+end)  
+
+-- [4] Flash TP Logic  
+task.wait(0.25)  
+local flash = player.Backpack:FindFirstChild("Flash Teleport") or char:FindFirstChild("Flash Teleport")  
+if flash then  
+    humanoid:EquipTool(flash)  
+    task.wait(0.05)  
+    flash:Activate()  
+end  
+
+-- [5] Block Nearest  
+blockNearest()  
+  
+-- Reset Button  
+task.wait(0.5)  
+TPBtn.Text = "EXECUTE SEQUENCE"  
+TPBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 45)
+
+end)
